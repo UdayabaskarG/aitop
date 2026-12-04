@@ -2,131 +2,305 @@
 
 **Monitor Everything. Optimize Intelligence.**
 
-AITop is an open-source, local-first terminal command center for AI infrastructure. It brings GPU, system, process, and LLM inference visibility into one fast CLI/TUI.
+[![Release](https://img.shields.io/github/v/release/UdayabaskarG/aitop)](https://github.com/UdayabaskarG/aitop/releases)
+[![License](https://img.shields.io/github/license/UdayabaskarG/aitop)](LICENSE)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/UdayabaskarG/aitop)](go.mod)
+[![GitHub Stars](https://img.shields.io/github/stars/UdayabaskarG/aitop)](https://github.com/UdayabaskarG/aitop/stargazers)
 
-## Project direction
+**AITop** is an open-source, local-first terminal command center for AI infrastructure. It brings GPU, system, process, and LLM inference visibility into one fast CLI/TUI.
 
-AITop complements the existing [InferenceOps](https://github.com/UdayabaskarG/InferenceOps) project:
+Built for developers, AI engineers, and infrastructure teams running GPU workloads, LLM inference servers, and self-hosted AI platforms.
 
-- **AITop:** lightweight Linux CLI/TUI for live, on-host monitoring and diagnostics.
-- **InferenceOps:** web dashboard, multi-server view, user attribution, quotas, analytics, and centralized management.
+## Features
 
-The projects can integrate through a future AITop exporter/agent API, but should not duplicate each other's primary interfaces.
+- **GPU Monitoring:** NVIDIA GPU discovery, utilization, memory, temperature, power, clocks, and process visibility.
+- **System Monitoring:** CPU, RAM, load average, disk I/O, network activity, and process statistics.
+- **Interactive Dashboard:** Live terminal interface with GPU selection, process sorting, filtering, and historical graphs.
+- **LLM Inference Monitoring:** SGLang and vLLM metrics, including tokens/sec, TTFT, TPOT, and KV-cache metrics where exposed by the inference engine.
+- **Cross-platform System Metrics:** Linux and macOS support for host-level monitoring.
+- **Local-first Architecture:** No server, database, or external monitoring platform required for basic monitoring.
 
-## Planned capabilities
+Metric availability depends on hardware, drivers, permissions, and collector support. NVIDIA GPU monitoring requires `nvidia-smi` on the host.
 
-- NVIDIA GPU discovery and live utilization, VRAM, temperature, power, clocks, and process visibility
-- CPU, RAM, load, disk, network, and process monitoring
-- SGLang, vLLM, and Ollama inference adapters
-- TTFT, TPOT, tokens/sec, request throughput, queue depth, and KV-cache metrics where exposed by the engine
-- Diagnostics and health checks
-- Session recording and portable diagnostic bundles
-- Optional Prometheus/OpenTelemetry export and web dashboard integration
+## Installation
 
-Metric availability depends on GPU, driver, permissions, and collector support. Advanced H100 profiling metrics may require NVIDIA DCGM or profiling permissions.
+### Homebrew (macOS)
 
-## Quick start (development)
+Install AITop using the custom Homebrew tap:
 
-Requirements: Go 1.23+. NVIDIA GPU metrics require `nvidia-smi` on the host. CPU, memory, disk, network, and process metrics use the local OS and work on Linux and macOS.
+```bash
+brew install UdayabaskarG/aitop/aitop
+```
+
+### Download a Binary
+
+Download the latest release for your operating system and architecture:
+
+**[Download AITop Releases](https://github.com/UdayabaskarG/aitop/releases)**
+
+Available release targets:
+
+- macOS — Apple Silicon (ARM64)
+- macOS — Intel (AMD64)
+- Linux — ARM64
+- Linux — AMD64
+
+### Build from Source
+
+Requirements: Go 1.26 or later.
 
 ```bash
 git clone https://github.com/UdayabaskarG/aitop.git
 cd aitop
-go run ./cmd/aitop
+
+go build -o aitop ./cmd/aitop
+
+./aitop
 ```
 
-The default command opens the dashboard. Point it at inference servers with flags or environment variables:
+## Quick Start
+
+Launch the interactive dashboard:
 
 ```bash
-aitop --sglang http://127.0.0.1:30000 --vllm http://127.0.0.1:8000
+aitop
+```
+
+Display GPU information:
+
+```bash
+aitop gpu
+```
+
+Display GPU-consuming processes:
+
+```bash
+aitop gpu processes
+```
+
+Display system information:
+
+```bash
+aitop system
+```
+
+Display LLM inference metrics:
+
+```bash
+aitop inference
+```
+
+Display the installed version:
+
+```bash
+aitop version
+```
+
+Show available commands and options:
+
+```bash
+aitop help
+```
+
+## Dashboard Controls
+
+| Key | Action |
+|---|---|
+| `q` | Quit |
+| `?` | Show help |
+| `Tab` | Cycle panels |
+| `1-9` | Select GPU |
+| `0` or `a` | Show all GPUs |
+| `← / →` or `h / l` | Change GPU |
+| `c / m / g / n / p` | Sort processes |
+| `r` | Reverse sort order |
+| `/` | Filter processes |
+| `j / k` | Scroll |
+| `+ / -` | Change refresh interval |
+| `.` | Refresh now |
+
+The terminal UI displays snapshots provided by the monitoring engine. Metric collection happens independently of the UI layer.
+
+## LLM Inference Monitoring
+
+AITop provides monitoring integrations for self-hosted LLM inference engines.
+
+### Supported Engines
+
+| Inference Engine | Integration |
+|---|---|
+| SGLang | Metrics endpoint |
+| vLLM | Prometheus metrics endpoint |
+| Ollama | Planned |
+
+### Configure Inference Endpoints
+
+Connect to an SGLang server:
+
+```bash
+aitop --sglang http://127.0.0.1:30000
+```
+
+Connect to a vLLM server:
+
+```bash
+aitop --vllm http://127.0.0.1:8000
+```
+
+Monitor both endpoints:
+
+```bash
+aitop --sglang http://127.0.0.1:30000 \
+      --vllm http://127.0.0.1:8000
+```
+
+You can also configure the endpoints using environment variables:
+
+```bash
+export AITOP_SGLANG_URL=http://127.0.0.1:30000
+export AITOP_VLLM_URL=http://127.0.0.1:8000
+```
+
+Set the dashboard refresh interval:
+
+```bash
 aitop --interval 500ms
 ```
 
-`AITOP_SGLANG_URL` and `AITOP_VLLM_URL` set the same endpoints. SGLang only exports metrics when started with `--enable-metrics`. vLLM serves Prometheus `/metrics` on its HTTP port.
+**SGLang:** Start the inference server with `--enable-metrics` to expose its metrics endpoint.
 
-Dashboard keys:
+**vLLM:** Prometheus metrics are exposed through the server's `/metrics` endpoint.
 
-```text
-q quit          ? help           tab cycle panels
-1-9 select GPU  0 or a all GPUs  left/right change GPU
-c m g n p sort  r reverse        / filter processes
-j/k scroll      +/- interval     . refresh now
-```
+Available inference metrics depend on the engine, server configuration, and exposed metrics.
 
-The panels read a snapshot from the monitoring engine. The terminal UI does not collect metrics itself.
+## CLI Reference
 
-## CLI roadmap
+| Command | Description |
+|---|---|
+| `aitop` | Launch interactive terminal dashboard |
+| `aitop gpu` | Display GPU summary |
+| `aitop gpu processes` | Display GPU-consuming processes |
+| `aitop system` | Display CPU, RAM, disk, and network information |
+| `aitop inference` | Display SGLang and vLLM inference metrics |
+| `aitop version` | Display installed version |
+| `aitop help` | Display command help |
 
-```bash
-aitop                    # interactive terminal dashboard
-aitop gpu                # GPU summary
-aitop gpu processes      # GPU-consuming processes
-aitop system             # CPU, RAM, disk and network
-aitop inference          # SGLang and vLLM metrics
-aitop diagnose           # run health checks (planned)
-aitop record             # record a diagnostic session (planned)
-aitop export             # export metrics/report (planned)
-```
+### Planned Commands
+
+| Command | Description |
+|---|---|
+| `aitop diagnose` | Run infrastructure health checks |
+| `aitop record` | Record and replay diagnostic sessions |
+| `aitop export` | Export metrics and reports |
 
 ## Architecture
 
+AITop separates metric collection from presentation. Collectors gather information, the monitoring engine assembles snapshots, and the terminal interface renders the results.
+
 ```text
-                 AITop CLI / TUI
-                        |
-              Metrics & Event Model
-                        |
-       +----------------+----------------+
-       |                |                |
+                  AITop CLI / TUI
+                         |
+               Metrics & Event Model
+                         |
+        +----------------+----------------+
+        |                |                |
    GPU Collector   System Collector  Inference Adapters
-   nvidia-smi      host metrics      SGLang / vLLM
-       |                |                |
-       +----------------+----------------+
-                        |
-              Recorder / Exporters
-               JSON / Prometheus
-                        |
-             Optional InferenceOps
-               integration layer
+   nvidia-smi      Host Metrics      SGLang / vLLM
+        |                |                |
+        +----------------+----------------+
+                         |
+                Recorder / Exporters
+                  JSON / Prometheus
+                         |
+                 Optional Integration
+                    InferenceOps
 ```
 
-## Repository layout
+## AITop and InferenceOps
+
+AITop complements [InferenceOps](https://github.com/UdayabaskarG/InferenceOps), a separate project focused on centralized LLM infrastructure management.
+
+The two projects have different responsibilities:
+
+| AITop | InferenceOps |
+|---|---|
+| Local CLI/TUI monitoring | Centralized web dashboard |
+| On-host GPU and system visibility | Multi-server visibility |
+| Process-level diagnostics | User attribution and quotas |
+| Inference metrics | Analytics and management |
+| Lightweight monitoring | Centralized operations |
+
+The long-term direction is to integrate AITop with InferenceOps through an optional exporter or agent API without duplicating their primary interfaces.
+
+## Repository Structure
 
 ```text
 aitop/
-├── cmd/aitop/              # CLI entry point
+├── cmd/
+│   └── aitop/              # CLI entry point
 ├── internal/
-│   ├── app/                # command orchestration
-│   ├── gpu/                # nvidia-smi collector
-│   ├── system/             # host metrics
-│   ├── process/            # process sorting and GPU attribution
-│   ├── engine/             # snapshot assembly and graph history
+│   ├── app/                # Command orchestration
+│   ├── gpu/                # NVIDIA GPU collector
+│   ├── system/             # Host system metrics
+│   ├── process/            # Process sorting and GPU attribution
+│   ├── engine/             # Snapshot assembly and graph history
 │   ├── tui/                # Bubble Tea + Lip Gloss dashboard
-│   ├── inference/          # SGLang and vLLM adapters
-│   ├── diagnostics/        # planned: health checks and recommendations
-│   ├── recorder/           # planned: session recording and replay
-│   └── exporter/           # planned: JSON/Prometheus exporters
+│   └── inference/          # SGLang and vLLM adapters
 ├── docs/
-└── scripts/
+├── scripts/
+├── go.mod
+└── README.md
 ```
-
-## Development principles
-
-1. Local-first: basic monitoring must work without a server or database.
-2. Fast: low overhead and responsive terminal rendering.
-3. Honest metrics: report unsupported/unavailable measurements explicitly.
-4. Safe: read-only by default; destructive process actions require explicit confirmation.
-5. Extensible: collectors and inference engines use small interfaces.
-6. Linux-first: start with Ubuntu and NVIDIA H100/DGX systems, then broaden hardware support.
 
 ## Roadmap
 
-- [x] v0.1: GPU discovery, utilization/memory/temperature/power, CPU/RAM, process list
-- [x] v0.2: interactive TUI, GPU selection, process sorting, live graphs
-- [x] v0.3: SGLang and vLLM adapters, tokens/s, TTFT, TPOT, KV cache
-- [ ] v0.4: diagnostics, recording, JSON export
-- [ ] v0.5: DCGM advanced metrics and InferenceOps integration
-- [ ] v1.0: stable plugin/collector interfaces and documentation
+- [x] **v0.1** — GPU discovery, utilization, memory, temperature, power, CPU/RAM, and process monitoring.
+- [x] **v0.2** — Interactive TUI, GPU selection, process sorting, and live graphs.
+- [x] **v0.3** — SGLang and vLLM adapters, tokens/sec, TTFT, TPOT, and KV-cache metrics.
+- [ ] **v0.4** — Diagnostics, session recording, and JSON export.
+- [ ] **v0.5** — NVIDIA DCGM advanced metrics and InferenceOps integration.
+- [ ] **v1.0** — Stable collector interfaces, extensibility, and comprehensive documentation.
+
+### Future Capabilities
+
+- NVIDIA DCGM advanced GPU profiling and telemetry.
+- Ollama inference integration.
+- Optional Prometheus and OpenTelemetry exporters.
+- Diagnostic reports and health recommendations.
+- Session recording and replay.
+- Portable diagnostic bundles.
+- Optional centralized monitoring through InferenceOps.
+
+## Development Principles
+
+1. **Local-first:** Basic monitoring must work without a server or database.
+2. **Performance:** Keep resource overhead low and terminal rendering responsive.
+3. **Honest metrics:** Explicitly report unsupported or unavailable measurements.
+4. **Safe by default:** Monitoring is read-only; destructive actions require explicit confirmation.
+5. **Extensible:** Collectors and inference engines use small interfaces.
+6. **Linux-first:** Prioritize Ubuntu and NVIDIA H100/DGX environments while maintaining cross-platform system monitoring.
+
+## Contributing
+
+Contributions, bug reports, feature requests, and ideas are welcome!
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Make your changes.
+4. Add tests where appropriate.
+5. Run the relevant tests.
+6. Open a pull request describing your changes.
+
+For major features or architectural changes, please open an issue first so the design can be discussed.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+AITop is licensed under the **Apache License 2.0**.
+
+See [LICENSE](LICENSE) for details.
+
+---
+
+If you find AITop useful, consider giving the project a ⭐ on GitHub!
+
+**Links:** [GitHub Repository](https://github.com/UdayabaskarG/aitop) · [Releases](https://github.com/UdayabaskarG/aitop/releases) · [Report an Issue](https://github.com/UdayabaskarG/aitop/issues)
